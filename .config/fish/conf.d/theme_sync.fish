@@ -7,14 +7,6 @@
 
 status is-interactive; or return
 
-function __theme_macos_appearance -d "light or dark, from the macOS setting"
-    if defaults read -g AppleInterfaceStyle &>/dev/null
-        echo dark
-    else
-        echo light
-    end
-end
-
 function __theme_apply -a appearance
     test "$appearance" = "$__theme_applied"; and return
     set -g __theme_applied $appearance
