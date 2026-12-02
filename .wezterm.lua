@@ -12,7 +12,7 @@ end)
 
 -- Follow the macOS appearance; WezTerm reloads this config when it changes.
 local function color_scheme_for(appearance)
-  return appearance:find 'Dark' and 'Catppuccin Mocha' or 'Catppuccin Latte'
+  return appearance:find 'Dark' and 'Catppuccin Frappe' or 'Catppuccin Latte'
 end
 
 return {
