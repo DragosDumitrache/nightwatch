@@ -34,6 +34,18 @@ run() {
 
 dot() { git --git-dir="$GIT_DIR" --work-tree="$HOME" "$@"; }
 
+# Steps that can fail without blocking the rest (a blocked app, a runtime that
+# won't build) go through `attempt`; they are listed again at the end.
+FAILED=()
+attempt() {
+    local label=$1
+    shift
+    if ! "$@"; then
+        FAILED+=("$label")
+        info "!! $label failed; continuing"
+    fi
+}
+
 install_command_line_tools() {
     step "Xcode command line tools"
     if xcode-select -p >/dev/null 2>&1; then
@@ -132,7 +144,7 @@ install_packages() {
     taps=$(sed -n 's/^tap "\(.*\)"/\1/p' "$brewfile")
     # shellcheck disable=SC2086 # one argument per tap
     [[ -n "$taps" ]] && run brew trust --tap $taps
-    run brew bundle --file "$brewfile"
+    attempt "Homebrew packages" run brew bundle --file "$brewfile"
 }
 
 # Asks about each entry of Brewfile.optional and installs the chosen ones.
@@ -159,7 +171,7 @@ install_optional_packages() {
         fi
     done <"$HOME/.dotfiles/Brewfile.optional"
     if [[ -s "$chosen" ]]; then
-        run brew bundle --file "$chosen"
+        attempt "optional Homebrew packages" run brew bundle --file "$chosen"
     else
         info "nothing to install"
     fi
@@ -190,7 +202,7 @@ install_emacs_config() {
     if [[ -e "$dir" ]]; then
         run mv "$dir" "$dir.backup-$(date +%Y%m%d-%H%M%S)"
     fi
-    run gh repo clone "$EMACS_REPO" "$dir"
+    attempt "Emacs config" run gh repo clone "$EMACS_REPO" "$dir"
 }
 
 install_runtimes() {
@@ -201,9 +213,10 @@ install_runtimes() {
         [[ -z "$plugin" || "$plugin" == \#* ]] && continue
         grep -qx "$plugin" <<<"$installed" || run asdf plugin add "$plugin"
     done <"$HOME/.tool-versions"
-    run bash -c 'cd "$HOME" && asdf install'
+    cd "$HOME"  # asdf install reads ./.tool-versions
+    attempt "asdf runtimes" run asdf install
     # pnpm and yarn come from Node's corepack rather than their own installs.
-    run asdf exec corepack enable
+    attempt "corepack (pnpm, yarn)" run asdf exec corepack enable
     run asdf reshim
     mkdir -p "$HOME/.config/fish/completions"
     $DRY_RUN || asdf completion fish >"$HOME/.config/fish/completions/asdf.fish"
@@ -234,7 +247,7 @@ install_fish_plugins() {
     step "fish plugins"
     local fish="$BREW_PREFIX/bin/fish"
     [[ -x "$fish" ]] || { info "fish is not installed, skipping"; return; }
-    run "$fish" -c '
+    attempt "fish plugins" run "$fish" -c '
         if not functions -q fisher
             curl -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
         end
@@ -255,7 +268,7 @@ create_local_config() {
 
 apply_macos_defaults() {
     step "macOS defaults"
-    run bash "$HOME/.dotfiles/macos-defaults.sh"
+    attempt "macOS defaults" run bash "$HOME/.dotfiles/macos-defaults.sh"
 }
 
 # Homebrew resets sudo's cached credentials on every run, so a single
@@ -303,6 +316,12 @@ main() {
     create_local_config
     apply_macos_defaults
 
+    if ((${#FAILED[@]})); then
+        step "Done, except for:"
+        printf '    - %s\n' "${FAILED[@]}"
+        info "fix those (details are in the output above) and re-run; finished steps are skipped"
+        exit 1
+    fi
     step "Done. Open a new terminal (WezTerm) to start using fish."
 }
 
