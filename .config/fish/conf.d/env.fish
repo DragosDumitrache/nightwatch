@@ -21,3 +21,6 @@ set -gx GITHUB_USER_NAME DragosDumitrache
 
 set -g fish_greeting
 set -g FZF_COMPLETE 0
+
+# Keep zoxide's jump list to real projects (colon-separated globs).
+set -gx _ZO_EXCLUDE_DIRS "$HOME:$HOME/Library/*:/tmp:/tmp/*:/private/*"
