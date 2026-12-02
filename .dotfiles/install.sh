@@ -14,6 +14,7 @@ set -euo pipefail
 readonly REPO_HTTPS=https://github.com/DragosDumitrache/nightwatch.git
 readonly REPO_SSH=git@github.com:DragosDumitrache/nightwatch.git
 readonly GIT_DIR="$HOME/.cfg"
+readonly EMACS_REPO=DragosDumitrache/emacs.d
 readonly BREW_PREFIX=/opt/homebrew
 
 DRY_RUN=false
@@ -69,11 +70,37 @@ backup_conflicting_files() {
     done
 }
 
+# Pulls into an existing checkout. Older revisions tracked fish_variables,
+# which holds this machine's universal variables (including secrets); the
+# pull would delete it, so it is set aside and put back afterwards.
+update_dotfiles() {
+    info "repo exists, pulling"
+    $DRY_RUN && { info "would run: dot pull --ff-only"; return; }
+
+    local vars=.config/fish/fish_variables saved=""
+    if dot ls-files --error-unmatch "$vars" >/dev/null 2>&1; then
+        saved=$(mktemp)
+        cp -p "$HOME/$vars" "$saved"
+        dot checkout -- "$vars"
+    fi
+
+    local pulled=true
+    dot pull --ff-only || pulled=false
+    if [[ -n "$saved" ]]; then
+        cp -p "$saved" "$HOME/$vars"
+        rm -f "$saved"
+    fi
+
+    if ! $pulled; then
+        info "pull failed: commit or stash your local changes (dot status), then re-run"
+        exit 1
+    fi
+}
+
 install_dotfiles() {
     step "Dotfiles"
     if [[ -d "$GIT_DIR" ]]; then
-        info "repo exists, pulling"
-        run dot pull --ff-only || info "pull failed (local changes?), leaving as is"
+        update_dotfiles
         return
     fi
     $DRY_RUN && { info "would clone $REPO_HTTPS into $GIT_DIR and check out into ~"; return; }
@@ -129,6 +156,33 @@ install_optional_packages() {
         info "nothing to install"
     fi
     rm -f "$chosen"
+}
+
+# The Emacs config is its own private repo, so it needs a GitHub login.
+install_emacs_config() {
+    step "Emacs config"
+    local dir="$HOME/.config/emacs"
+    if [[ -d "$dir/.git" ]]; then
+        info "already cloned"
+        return
+    fi
+    if ! gh auth status >/dev/null 2>&1; then
+        if $DRY_RUN; then
+            info "would ask to log in to GitHub"
+            return
+        fi
+        local answer
+        read -r -p "    log in to GitHub now to clone $EMACS_REPO? [Y/n] " answer </dev/tty
+        if [[ "$answer" =~ ^[Nn] ]]; then
+            info "skipped: run 'gh auth login' and re-run to clone it"
+            return
+        fi
+        gh auth login </dev/tty
+    fi
+    if [[ -e "$dir" ]]; then
+        run mv "$dir" "$dir.backup-$(date +%Y%m%d-%H%M%S)"
+    fi
+    run gh repo clone "$EMACS_REPO" "$dir"
 }
 
 install_runtimes() {
@@ -209,6 +263,7 @@ main() {
     install_dotfiles
     install_packages
     install_optional_packages
+    install_emacs_config
     install_runtimes
     set_login_shell
     install_fish_plugins

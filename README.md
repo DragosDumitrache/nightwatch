@@ -12,11 +12,20 @@ curl -fsSL https://raw.githubusercontent.com/DragosDumitrache/nightwatch/main/.d
 This installs the Xcode command line tools and Homebrew, checks the dotfiles
 out into `~` (any files they would overwrite are moved to
 `~/.dotfiles-backup/<timestamp>/`), installs the Brewfile, asks about each
-optional package, installs the asdf runtimes, makes fish the login shell,
-installs the fish plugins and applies the macOS defaults.
+optional package, clones the Emacs config
+([emacs.d](https://github.com/DragosDumitrache/emacs.d), private, so it asks
+to log in to GitHub) into `~/.config/emacs`, installs the asdf runtimes, makes
+fish the login shell, installs the fish plugins and applies the macOS defaults.
 
 It is safe to re-run at any time: `~/.dotfiles/install.sh`, or
 `~/.dotfiles/install.sh --dry-run` to see what it would do.
+
+## Machine with an older checkout
+
+Run the same `curl` command. It pulls instead of cloning, and keeps the
+machine's `fish_variables` (which older revisions tracked). If the pull is
+blocked by local changes, it stops: commit or stash them with
+`git --git-dir=$HOME/.cfg --work-tree=$HOME stash`, then run it again.
 
 Afterwards, fill in `~/.config/local.fish` (created from
 [`local.fish.example`](.config/local.fish.example)): secrets and
