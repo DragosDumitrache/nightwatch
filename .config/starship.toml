@@ -1,3 +1,6 @@
+# Get editor completions based on the config schema
+"$schema" = 'https://starship.rs/config-schema.json'
+
 format = """
 $username\
 $hostname\
@@ -60,11 +63,17 @@ $status\
 $shell\
 $character"""
 
-# Replace the "❯" symbol in the prompt with "➜"
-[character]                            # The name of the module we are configuring is "character"
+# Colours are the terminal's ANSI names, so the prompt follows its light/dark theme.
 
-#[status]
-#disabled = false
+# Replace the "❯" symbol in the prompt with "➜"
+
+[character]                            # The name of the module we are configuring is "character"
+success_symbol = "[󰄛 ❯](yellow)"
+error_symbol = "[󰄛 ❯](red)"
+vimcmd_symbol = "[󰄛 ❮](bright-black)" # For use with zsh-vi-mode
+
+[status]
+disabled = true
 
 # Disable the package module, hiding it from the prompt completely
 [package]
@@ -82,25 +91,31 @@ disabled = true
 format = "[$duration](bold yellow)"
 
 [directory]
-style = "cyan"
+style = "bold purple"
 truncation_length = 8
 truncate_to_repo = true
 truncation_symbol = "./"
 
 [time]
-disabled = true
+disabled = false
 format = '[\[$time\]]($style)'
 time_format = "%T"
 
 [python]
+style = "bold yellow"
 format = '[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
 symbol = ""
 #symbol = "👾 "
 
+[docker_context]
+disabled = true
+
 [git_branch]
+style="bold blue"
 format = "[$symbol$branch]($style) "
 
 [git_status]
+style="bold red"
 conflicted = "🏳"
 ahead = "⇡${count}"
 diverged = "⇕⇡${ahead_count}⇣${behind_count}"
@@ -111,6 +126,7 @@ modified = "📝"
 staged = '[++\($count\)](green)'
 renamed = "👅"
 deleted = "🗑"
+format='[$diverged]($style)'
 
 [kubernetes]
 format = '⛵ on [$context \($namespace\)](dimmed green) '

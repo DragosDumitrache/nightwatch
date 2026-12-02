@@ -10,6 +10,11 @@ wezterm.on("gui-startup", function()
   window:gui_window():maximize()
 end)
 
+-- Follow the macOS appearance; WezTerm reloads this config when it changes.
+local function color_scheme_for(appearance)
+  return appearance:find 'Dark' and 'Catppuccin Mocha' or 'Catppuccin Latte'
+end
+
 return {
   keys = {
     {
@@ -77,7 +82,7 @@ return {
 
   
   font = wezterm.font 'Fira Code',
-  color_scheme = 'Catppuccin Mocha' ,
+  color_scheme = color_scheme_for(wezterm.gui and wezterm.gui.get_appearance() or 'Dark'),
   font_size = 13,
   enable_kitty_keyboard = true,
   hide_tab_bar_if_only_one_tab = true,

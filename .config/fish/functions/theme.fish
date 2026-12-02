@@ -1,20 +1,15 @@
-#!/usr/bin/env fish
-
-function theme -d "Change kitty theme" -a theme_name
-  # Do nothing if there is no theme specified
-  if [ -z "$theme_name" ]
-    return
-  end
-
-  # Path to search for theme conf files
-  set -l theme_folder (command realpath ~/.dotfiles/themes/build)
-
-  # Full path to theme
-  set -l theme_path "$theme_folder/$theme_name.conf"
-
-  # If theme exists, change theme
-  if [ -e "$theme_path" ]
-    # Change for current session
-    kitty @ set-colors --all --configured $theme_path
-  end
+function theme -d "Switch macOS between light and dark mode" -a mode
+    # WezTerm, fish, starship and delta all follow the system appearance.
+    switch "$mode"
+        case '' toggle
+            set mode 'not dark mode'
+        case light
+            set mode false
+        case dark
+            set mode true
+        case '*'
+            echo "usage: theme [toggle|light|dark]" >&2
+            return 1
+    end
+    osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $mode"
 end
