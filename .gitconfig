@@ -79,7 +79,7 @@
 
 # === Useful Aliases ===
 [alias]
-	browse = "!f() { upstream=$(git rev-parse --abbrev-ref --symbolic-full-name @{upstream} 2>/dev/null) && gh browse --branch \"${upstream#*/}\" || gh browse; }; f"
+	browse = "!f() { gh pr view --web 2>/dev/null && return; upstream=$(git rev-parse --abbrev-ref --symbolic-full-name @{upstream} 2>/dev/null) && gh browse --branch \"${upstream#*/}\" || gh browse; }; f"
 		hide = update-index --assume-unchanged
 		unhide = update-index --no-assume-unchanged
 		unhide-all = ! git ls-files -v | grep '^[a-z]' | cut -c3- | xargs git unhide --
