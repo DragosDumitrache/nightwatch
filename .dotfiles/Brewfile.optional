@@ -2,6 +2,7 @@
 # Brewfile: one `brew` or `cask` entry per line.
 
 cask "signal"
+cask "zoom"
 
 # Occasional tools: kept here until it's clear they're still needed
 brew "mysql"
