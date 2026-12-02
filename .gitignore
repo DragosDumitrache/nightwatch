@@ -6,3 +6,5 @@
 *.iml
 *.egg-info
 .tool-versions
+.claude
+CLAUDE.md

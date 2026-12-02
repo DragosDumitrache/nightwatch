@@ -1,97 +1,98 @@
 # Local/private config goes in the include
 [include]
-        path = ~/.gitconfig.local
-[hub]
-	protocol = ssh
-[alias]
-    	hide = update-index --assume-unchanged
-    	unhide = update-index --no-assume-unchanged
-    	unhide-all = ! git ls-files -v | grep '^[a-z]' | cut -c3- | xargs git unhide --
-    	hidden = ! git ls-files -v | grep '^[a-z]' | cut -c3-
-        co = checkout
-        promote = !$ZSH/bin/git-promote
-        wtf     = !$ZSH/bin/git-wtf
-        rank-contributors = !$ZSH/bin/git-rank-contributors
-        count   = !git shortlog -sn
-        b = branch
-        wS = status -sb
-        ws = status
-        fr = pull --rebase
-        fm = pull
-        ia = add
-        ir = restore --staged
-        c = commit
-        r = rebase
-        ra = rebase --abort
-        rc = rebase --continue
-        ri = rebase --interactive
-        t = tag
-        d = describe
-        rb = browse
+		path = ~/.gitconfig.local
 
-[color]
-        diff = auto
-        status = auto
-        branch = auto
-        ui = true
+[includeIf "gitdir:~/workspace/remofirst/"]
+	path = ~/.gitconfig.remofirst
+
 [core]
-        excludesfile = ~/.gitignore
-        editor = emacsclient -t -a \"\"
-        # editor = nvim
-[pager]
-    diff = delta
-    log = delta
-    reflog = delta
-    show = delta
+		excludesfile = ~/.gitignore
+		editor = emacsclient -t -a \"\"
 
-[interactive]
-    diffFilter = delta --features=interactive
+[init]
+		defaultBranch = main
 
-[delta]
-    features = interactive zebra-light
-    side-by-side = true
-    line-numbers = true
-    syntax-theme = OneHalfDark
-    navigate = true
+# === Fetching & Pulling ===
+[fetch]
+		prune = true              # Auto-cleanup deleted remote branches
 
-[delta "interactive"]
-    keep-plus-minus-markers = true
+[pull]
+		rebase = false            # Use merge, not rebase (correct for your workflow!)
 
-[delta "decorations"]
-    commit-decoration-style = blue ol
-    commit-style = raw
-    file-style = omit
-    hunk-header-decoration-style = blue box
-    hunk-header-file-style = red
-    hunk-header-line-number-style = "#067a00"
-    hunk-header-style = file line-number syntax
+[push]
+		default = current
+		followTags = true
+		autoSetupRemote = true    # Automatically set upstream on first push
 
-[apply]
-        whitespace = nowarn
+# === Merging ===
+[merge]
+		conflictstyle = zdiff3    # Better conflict markers (shows common ancestor)
 
 [mergetool]
-        keepBackup = false
-[help]
-        autocorrect = 1
-[push]
-        # See `git help config` (search for push.default)
-        # for more information on different options of the below setting.
-        #
-        # Setting to git 2.0 default to suppress warning message
-	default = current
-	followTags = true
-[pull]
-	rebase = false
-[credential]
-	helper = osxkeychain
+		keepBackup = false
+
 [rerere]
-	enabled = true
-	autoupdate = true
-[init]
-	defaultBranch = main
-[gpg]
-	format = ssh
+		enabled = true            # Remember how you resolved conflicts
+		autoupdate = true
+
+# === Commit Signing ===
 [commit]
-        gpgsign = true
-[user]
-	signingkey = /Users/dragos/.ssh/id_ed25519.pub
+		gpgsign = true
+
+[gpg]
+		format = ssh
+
+# === Color & UI ===
+[color]
+		ui = true
+
+[help]
+		autocorrect = 1
+
+# === Delta (diff viewer) ===
+[pager]
+		diff = delta
+		log = delta
+		reflog = delta
+		show = delta
+
+[interactive]
+		diffFilter = delta --features=interactive
+
+[delta]
+		features = interactive
+		side-by-side = true
+		line-numbers = true
+		navigate = true
+
+[delta "interactive"]
+		keep-plus-minus-markers = true
+
+[delta "decorations"]
+		commit-decoration-style = blue ol
+		commit-style = raw
+		file-style = omit
+		hunk-header-decoration-style = blue box
+		hunk-header-file-style = red
+		hunk-header-line-number-style = "#067a00"
+		hunk-header-style = file line-number syntax
+
+# === Useful Aliases ===
+[alias]
+	browse = gh repo view --web
+		hide = update-index --assume-unchanged
+		unhide = update-index --no-assume-unchanged
+		unhide-all = ! git ls-files -v | grep '^[a-z]' | cut -c3- | xargs git unhide --
+
+		# Sync with main without rebasing
+		sync = !git fetch origin && git merge origin/main
+
+		# Clean up merged branches
+		cleanup = !git branch --merged | grep -v '\\*\\|main\\|master' | xargs -n 1 git branch -d
+
+# === Miscellaneous ===
+[apply]
+		whitespace = nowarn
+
+[credential]
+		helper = osxkeychain
