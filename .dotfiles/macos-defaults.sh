@@ -6,6 +6,15 @@
 # Light/dark appearance is deliberately not set here: toggle it with `theme`.
 # Sleep is left at the macOS defaults; KeepingYouAwake handles staying awake.
 
+# Use the installer's one-time password (SUDO_ASKPASS) when there is one.
+sudo() {
+    if [[ -n "${SUDO_ASKPASS:-}" ]]; then
+        command sudo -A "$@"
+    else
+        command sudo "$@"
+    fi
+}
+
 ###############################################################################
 # General UI                                                                  #
 ###############################################################################

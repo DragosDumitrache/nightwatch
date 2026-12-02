@@ -220,13 +220,13 @@ set_login_shell() {
         if $DRY_RUN; then
             info "would add $fish to /etc/shells"
         else
-            echo "$fish" | sudo tee -a /etc/shells >/dev/null
+            echo "$fish" | sudo -A tee -a /etc/shells >/dev/null
         fi
     fi
     if [[ "$(dscl . -read "$HOME" UserShell | awk '{print $2}')" == "$fish" ]]; then
         info "already the login shell"
     else
-        run chsh -s "$fish"
+        run sudo -A chsh -s "$fish" "$USER"
     fi
 }
 
@@ -258,12 +258,37 @@ apply_macos_defaults() {
     run bash "$HOME/.dotfiles/macos-defaults.sh"
 }
 
+# Homebrew resets sudo's cached credentials on every run, so a single
+# `sudo -v` up front would not last. Instead the password is asked once and
+# served to sudo through SUDO_ASKPASS (which Homebrew honours) from a private
+# temporary directory that is removed when the installer exits.
+ask_sudo_password_once() {
+    local dir password attempt
+    dir=$(mktemp -d)
+    # Expand $dir now: it is local and gone by the time the trap runs.
+    # shellcheck disable=SC2064
+    trap "rm -rf '$dir'" EXIT
+    printf '#!/bin/sh\ncat "%s/password"\n' "$dir" >"$dir/askpass"
+    chmod 700 "$dir/askpass"
+    export SUDO_ASKPASS="$dir/askpass"
+
+    for attempt in 1 2 3; do
+        read -r -s -p "Password (for sudo): " password </dev/tty
+        echo >/dev/tty
+        (umask 077 && printf '%s\n' "$password" >"$dir/password")
+        sudo -k
+        if sudo -A -v 2>/dev/null; then
+            return
+        fi
+        info "that didn't work (attempt $attempt of 3)"
+    done
+    exit 1
+}
+
 main() {
     $DRY_RUN && info "dry run: nothing will be changed"
     if ! $DRY_RUN; then
-        # Ask for the password once and keep sudo alive for the whole run.
-        sudo -v </dev/tty
-        while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 60; done 2>/dev/null &
+        ask_sudo_password_once
     fi
 
     install_command_line_tools
