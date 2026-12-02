@@ -6,9 +6,6 @@ end
 
 status is-interactive; or return
 
-# Light/dark variants follow the terminal background (see `theme`).
-fish_config theme choose catppuccin
-
 type -q starship; and starship init fish | source
 type -q zoxide; and zoxide init fish | source
 
