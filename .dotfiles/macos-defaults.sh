@@ -132,7 +132,7 @@ sudo chflags nohidden /Volumes
 # Dock and Mission Control                                                    #
 ###############################################################################
 
-defaults write com.apple.dock orientation -string "left"
+defaults write com.apple.dock orientation -string "right"
 defaults write com.apple.dock tilesize -int 36
 defaults write com.apple.dock mineffect -string "scale"
 defaults write com.apple.dock minimize-to-application -bool true
