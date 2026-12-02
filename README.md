@@ -9,6 +9,14 @@ and the files are checked out directly into `~`.
 curl -fsSL https://raw.githubusercontent.com/DragosDumitrache/nightwatch/main/.dotfiles/install.sh | bash
 ```
 
+Or, where downloading scripts is blocked, clone it and run the installer from
+the clone (needs git, from `xcode-select --install`):
+
+```sh
+git clone --bare https://github.com/DragosDumitrache/nightwatch.git ~/.cfg
+git --git-dir=$HOME/.cfg show main:.dotfiles/install.sh | bash
+```
+
 This installs the Xcode command line tools and Homebrew, checks the dotfiles
 out into `~` (any files they would overwrite are moved to
 `~/.dotfiles-backup/<timestamp>/`), installs the Brewfile, asks about each

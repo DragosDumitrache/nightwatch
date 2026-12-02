@@ -4,6 +4,7 @@
 # checks whether it is already done.
 #
 #   curl -fsSL https://raw.githubusercontent.com/DragosDumitrache/nightwatch/main/.dotfiles/install.sh | bash
+#   git clone --bare https://github.com/DragosDumitrache/nightwatch.git ~/.cfg && git --git-dir=$HOME/.cfg show main:.dotfiles/install.sh | bash
 #   ~/.dotfiles/install.sh [--dry-run]
 #
 # The dotfiles live in a bare repo at ~/.cfg with ~ as its work tree; use the
@@ -97,15 +98,8 @@ update_dotfiles() {
     fi
 }
 
-install_dotfiles() {
-    step "Dotfiles"
-    if [[ -d "$GIT_DIR" ]]; then
-        update_dotfiles
-        return
-    fi
-    $DRY_RUN && { info "would clone $REPO_HTTPS into $GIT_DIR and check out into ~"; return; }
-
-    git clone --bare "$REPO_HTTPS" "$GIT_DIR"
+# Turns a fresh `git clone --bare` (made here or by hand) into a checkout of ~.
+check_out_dotfiles() {
     dot config core.bare false
     dot config status.showUntrackedFiles no
     dot config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
@@ -114,6 +108,20 @@ install_dotfiles() {
     dot fetch --quiet origin
     dot branch --set-upstream-to=origin/main main
     dot remote set-url origin "$REPO_SSH"
+}
+
+install_dotfiles() {
+    step "Dotfiles"
+    if [[ ! -d "$GIT_DIR" ]]; then
+        $DRY_RUN && { info "would clone $REPO_HTTPS into $GIT_DIR and check out into ~"; return; }
+        git clone --bare "$REPO_HTTPS" "$GIT_DIR"
+    fi
+    if [[ "$(dot config --bool core.bare)" == true ]]; then
+        $DRY_RUN && { info "would check out the bare clone in $GIT_DIR into ~"; return; }
+        check_out_dotfiles
+    else
+        update_dotfiles
+    fi
 }
 
 install_packages() {
