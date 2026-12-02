@@ -1,27 +1,16 @@
-#!/usr/bin/fish
+# Environment and PATH live in conf.d/env.fish; abbreviations in conf.d/*_abbreviations.fish.
 
-if not functions -q fisher
-    set -q XDG_CONFIG_HOME; or set XDG_CONFIG_HOME ~/.config
-    curl https://git.io/fisher --create-dirs -sLo $XDG_CONFIG_HOME/fish/functions/fisher.fish
-    fish -c fisher
+if test -e ~/.config/local.fish
+    source ~/.config/local.fish
 end
 
-set to_be_added /opt/homebrew/bin $HOME/google-cloud-sdk-/bin
-for custom_path in $to_be_added
-    if not contains $custom_path $fish_user_paths
-        set -U fish_user_paths $custom_path $fish_user_paths
-    end
-end
+status is-interactive; or return
 
-if test -e $HOME/.config/local.fish
-  source $HOME/.config/local.fish
-end
+# Light/dark variants follow the terminal background (see `theme`).
+fish_config theme choose catppuccin
 
-starship init fish | source
-zoxide init fish | source
-source /opt/homebrew/opt/asdf/libexec/asdf.fish
+type -q starship; and starship init fish | source
+type -q zoxide; and zoxide init fish | source
 
-bass source $HOME/.cargo/env
-set -U FZF_COMPLETE 0
-
-set -gx GITHUB_USER_NAME DragosDumitrache
+set -l openclaw_completions ~/.openclaw/completions/openclaw.fish
+test -e $openclaw_completions; and source $openclaw_completions

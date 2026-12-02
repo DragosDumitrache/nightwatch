@@ -1,3 +1,7 @@
 abbr -a -- ec 'emacsclient -nc -a ""'
 abbr -a -- ee 'emacsclient -e "(kill-emacs)"'
 abbr -a -- gdl 'gradle'
+abbr -a -- yolo 'claude --dangerously-skip-permissions'
+abbr -a -- vim 'nvim'
+abbr -a -- be 'bundle exec'
+abbr -a -- dc 'docker compose'
