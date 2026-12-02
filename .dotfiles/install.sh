@@ -276,7 +276,7 @@ apply_macos_defaults() {
 # served to sudo through SUDO_ASKPASS (which Homebrew honours) from a private
 # temporary directory that is removed when the installer exits.
 ask_sudo_password_once() {
-    local dir password attempt
+    local dir password attempt error
     dir=$(mktemp -d)
     # Expand $dir now: it is local and gone by the time the trap runs.
     # shellcheck disable=SC2064
@@ -290,10 +290,10 @@ ask_sudo_password_once() {
         echo >/dev/tty
         (umask 077 && printf '%s\n' "$password" >"$dir/password")
         sudo -k
-        if sudo -A -v 2>/dev/null; then
+        if error=$(sudo -A -v 2>&1); then
             return
         fi
-        info "that didn't work (attempt $attempt of 3)"
+        info "sudo refused (attempt $attempt of 3): ${error:-no message}"
     done
     exit 1
 }
