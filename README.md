@@ -1,14 +1,44 @@
 # Nightwatch dotfiles
 
-To install this on a new machine, see [this Hacker news post](https://news.ycombinator.com/item?id=11070797)
+macOS dotfiles kept as a bare git repo: the git data lives in `~/.cfg`
+and the files are checked out directly into `~`.
+
+## New machine
 
 ```sh
-git clone --separate-git-dir=~/.cfg git@github.com:DragosDumitrache/nightwatch.git ~
-
-./$HOME/dot config status.showUntrackedFiles no
+curl -fsSL https://raw.githubusercontent.com/DragosDumitrache/nightwatch/main/.dotfiles/install.sh | bash
 ```
 
-From then on, simply run
-`./01-bootstrap.sh` 
+This installs the Xcode command line tools and Homebrew, checks the dotfiles
+out into `~` (any files they would overwrite are moved to
+`~/.dotfiles-backup/<timestamp>/`), installs the Brewfile, asks about each
+optional package, installs the asdf runtimes, makes fish the login shell,
+installs the fish plugins and applies the macOS defaults.
 
-For the macos system defaults, there is a `set-defaults.sh` script in [02-system](02-system) that you can run manually
+It is safe to re-run at any time: `~/.dotfiles/install.sh`, or
+`~/.dotfiles/install.sh --dry-run` to see what it would do.
+
+Afterwards, fill in `~/.config/local.fish` (created from
+[`local.fish.example`](.config/local.fish.example)): secrets and
+machine-specific environment go there, never in the repo.
+
+## Day to day
+
+`dot` is git for this repo, e.g. `dot status`, `dot add -u`, `dot commit`,
+`dot push`. Untracked files are hidden, so add new ones explicitly.
+
+| What | Where |
+| --- | --- |
+| Packages | [`.dotfiles/Brewfile`](.dotfiles/Brewfile), optional extras in [`Brewfile.optional`](.dotfiles/Brewfile.optional) |
+| Language runtimes (asdf) | [`.tool-versions`](.tool-versions) |
+| macOS settings | [`.dotfiles/macos-defaults.sh`](.dotfiles/macos-defaults.sh) |
+| fish | [`.config/fish`](.config/fish): environment in `conf.d/env.fish`, plugins in `fish_plugins` (managed by fisher) |
+| Prompt | [`.config/starship.toml`](.config/starship.toml) |
+| Terminal | [`.wezterm.lua`](.wezterm.lua) |
+| git | [`.gitconfig`](.gitconfig); identity and signing key in the untracked `~/.gitconfig.local` |
+
+## Light and dark mode
+
+WezTerm, fish, starship and delta all follow the macOS appearance
+(Catppuccin Latte when light, Mocha when dark). `theme` toggles the whole
+Mac between the two; `theme light` and `theme dark` set it directly.

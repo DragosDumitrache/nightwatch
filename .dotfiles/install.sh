@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+#
+# Sets up a Mac from the nightwatch dotfiles. Safe to re-run: every step
+# checks whether it is already done.
+#
+#   curl -fsSL https://raw.githubusercontent.com/DragosDumitrache/nightwatch/main/.dotfiles/install.sh | bash
+#   ~/.dotfiles/install.sh [--dry-run]
+#
+# The dotfiles live in a bare repo at ~/.cfg with ~ as its work tree; use the
+# `dot` fish function (git for that repo) to manage them.
+
+set -euo pipefail
+
+readonly REPO_HTTPS=https://github.com/DragosDumitrache/nightwatch.git
+readonly REPO_SSH=git@github.com:DragosDumitrache/nightwatch.git
+readonly GIT_DIR="$HOME/.cfg"
+readonly BREW_PREFIX=/opt/homebrew
+
+DRY_RUN=false
+[[ "${1:-}" == "--dry-run" ]] && DRY_RUN=true
+
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+info() { printf '    %s\n' "$*"; }
+
+run() {
+    if $DRY_RUN; then
+        info "would run: $*"
+    else
+        "$@"
+    fi
+}
+
+dot() { git --git-dir="$GIT_DIR" --work-tree="$HOME" "$@"; }
+
+install_command_line_tools() {
+    step "Xcode command line tools"
+    if xcode-select -p >/dev/null 2>&1; then
+        info "already installed"
+        return
+    fi
+    run xcode-select --install
+    $DRY_RUN && return
+    info "finish the installer dialog; waiting..."
+    until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+}
+
+install_homebrew() {
+    step "Homebrew"
+    if [[ -x "$BREW_PREFIX/bin/brew" ]]; then
+        info "already installed"
+    else
+        run /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    fi
+    if [[ -x "$BREW_PREFIX/bin/brew" ]]; then
+        eval "$("$BREW_PREFIX/bin/brew" shellenv)"
+    fi
+}
+
+# Moves files in ~ that the checkout would overwrite into a timestamped backup.
+backup_conflicting_files() {
+    local backup
+    backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+    dot ls-tree -r --name-only HEAD | while IFS= read -r file; do
+        if [[ -e "$HOME/$file" || -L "$HOME/$file" ]]; then
+            info "backing up ~/$file"
+            mkdir -p "$backup/$(dirname "$file")"
+            mv "$HOME/$file" "$backup/$file"
+        fi
+    done
+}
+
+install_dotfiles() {
+    step "Dotfiles"
+    if [[ -d "$GIT_DIR" ]]; then
+        info "repo exists, pulling"
+        run dot pull --ff-only || info "pull failed (local changes?), leaving as is"
+        return
+    fi
+    $DRY_RUN && { info "would clone $REPO_HTTPS into $GIT_DIR and check out into ~"; return; }
+
+    git clone --bare "$REPO_HTTPS" "$GIT_DIR"
+    dot config core.bare false
+    dot config status.showUntrackedFiles no
+    dot config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+    backup_conflicting_files
+    dot checkout
+    dot fetch --quiet origin
+    dot branch --set-upstream-to=origin/main main
+    dot remote set-url origin "$REPO_SSH"
+}
+
+install_packages() {
+    step "Homebrew packages"
+    local brewfile="$HOME/.dotfiles/Brewfile"
+    # Homebrew only loads third-party taps once they are trusted.
+    local taps
+    taps=$(sed -n 's/^tap "\(.*\)"/\1/p' "$brewfile")
+    # shellcheck disable=SC2086 # one argument per tap
+    [[ -n "$taps" ]] && run brew trust --tap $taps
+    run brew bundle --file "$brewfile"
+}
+
+# Asks about each entry of Brewfile.optional and installs the chosen ones.
+install_optional_packages() {
+    step "Optional Homebrew packages"
+    local chosen entry kind full name answer
+    chosen=$(mktemp)
+    while IFS= read -r entry; do
+        [[ "$entry" =~ ^(brew|cask)\ \"([^\"]+)\" ]] || continue
+        kind=${BASH_REMATCH[1]/brew/formula}
+        full=${BASH_REMATCH[2]}
+        name=${full##*/}
+        brew list "--$kind" "$name" >/dev/null 2>&1 && continue
+        if $DRY_RUN; then
+            info "would ask: install $name?"
+            continue
+        fi
+        read -r -p "    install ${name}? [y/N] " answer </dev/tty
+        [[ "$answer" =~ ^[Yy] ]] || continue
+        echo "$entry" >>"$chosen"
+        # Entries from third-party taps (owner/tap/name) need that tap trusted.
+        if [[ "$full" == */*/* ]]; then
+            run brew trust --tap "${full%/*}"
+        fi
+    done <"$HOME/.dotfiles/Brewfile.optional"
+    if [[ -s "$chosen" ]]; then
+        run brew bundle --file "$chosen"
+    else
+        info "nothing to install"
+    fi
+    rm -f "$chosen"
+}
+
+install_runtimes() {
+    step "asdf runtimes"
+    local plugin installed
+    installed=$(asdf plugin list 2>/dev/null || true)
+    while read -r plugin _; do
+        [[ -z "$plugin" || "$plugin" == \#* ]] && continue
+        grep -qx "$plugin" <<<"$installed" || run asdf plugin add "$plugin"
+    done <"$HOME/.tool-versions"
+    run bash -c 'cd "$HOME" && asdf install'
+    # pnpm and yarn come from Node's corepack rather than their own installs.
+    run asdf exec corepack enable
+    run asdf reshim
+    mkdir -p "$HOME/.config/fish/completions"
+    $DRY_RUN || asdf completion fish >"$HOME/.config/fish/completions/asdf.fish"
+}
+
+set_login_shell() {
+    step "fish as login shell"
+    local fish="$BREW_PREFIX/bin/fish"
+    if [[ ! -x "$fish" ]]; then
+        info "fish is not installed, skipping"
+        return
+    fi
+    if ! grep -qx "$fish" /etc/shells; then
+        if $DRY_RUN; then
+            info "would add $fish to /etc/shells"
+        else
+            echo "$fish" | sudo tee -a /etc/shells >/dev/null
+        fi
+    fi
+    if [[ "$(dscl . -read "$HOME" UserShell | awk '{print $2}')" == "$fish" ]]; then
+        info "already the login shell"
+    else
+        run chsh -s "$fish"
+    fi
+}
+
+install_fish_plugins() {
+    step "fish plugins"
+    local fish="$BREW_PREFIX/bin/fish"
+    [[ -x "$fish" ]] || { info "fish is not installed, skipping"; return; }
+    run "$fish" -c '
+        if not functions -q fisher
+            curl -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+        end
+        fisher update'
+}
+
+create_local_config() {
+    step "Local, untracked config"
+    local local_fish="$HOME/.config/local.fish"
+    if [[ -e "$local_fish" ]]; then
+        info "$local_fish exists"
+    else
+        run cp "$HOME/.config/local.fish.example" "$local_fish"
+        run chmod 600 "$local_fish"
+        info "fill in secrets and machine-specific values in $local_fish"
+    fi
+}
+
+apply_macos_defaults() {
+    step "macOS defaults"
+    run bash "$HOME/.dotfiles/macos-defaults.sh"
+}
+
+main() {
+    $DRY_RUN && info "dry run: nothing will be changed"
+    if ! $DRY_RUN; then
+        # Ask for the password once and keep sudo alive for the whole run.
+        sudo -v </dev/tty
+        while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 60; done 2>/dev/null &
+    fi
+
+    install_command_line_tools
+    install_homebrew
+    install_dotfiles
+    install_packages
+    install_optional_packages
+    install_runtimes
+    set_login_shell
+    install_fish_plugins
+    create_local_config
+    apply_macos_defaults
+
+    step "Done. Open a new terminal (WezTerm) to start using fish."
+}
+
+# Called last so that, when piped from curl, bash has read the whole script
+# before any step runs and nothing can consume it from stdin.
+main "$@"

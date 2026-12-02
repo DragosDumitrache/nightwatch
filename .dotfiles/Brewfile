@@ -1,0 +1,66 @@
+# Installed by install.sh with `brew bundle`. Language runtimes (node, python,
+# go, bun, java, ruby, ...) come from asdf instead: see ~/.tool-versions.
+# Optional extras, offered one by one during install, are in Brewfile.optional.
+
+tap "d12frosted/emacs-plus"
+tap "honeybadger-io/tap"
+
+# Shell and core tools
+brew "fish"
+brew "starship"
+brew "git"
+brew "git-delta"
+brew "gh"
+brew "bat"
+brew "fzf"
+brew "zoxide"
+brew "neovim"
+brew "jq"
+brew "yq"
+brew "tree"
+brew "wget"
+brew "tmux"
+brew "shellcheck"
+brew "asdf"
+brew "uv"
+
+# Cloud, containers and dev tooling
+brew "awscli"
+brew "kubectx"
+brew "docker"
+brew "flyctl"
+brew "tailscale"
+brew "honeybadger-io/tap/honeybadger"
+brew "mkcert"
+brew "git-filter-repo"
+brew "cue"
+brew "jsonnet"
+brew "bats-core"
+brew "imagemagick"
+brew "pandoc"
+brew "poppler"
+brew "graphviz"
+brew "hugo"
+brew "pwgen"
+
+# Fonts
+cask "font-fira-code"
+cask "font-fira-code-nerd-font"
+
+# Apps
+cask "wezterm"
+cask "d12frosted/emacs-plus/emacs-plus-app"
+cask "orbstack"
+cask "claude-code"
+cask "gcloud-cli"
+cask "azure-cli"
+cask "jetbrains-toolbox"
+cask "thebrowsercompany-dia"
+cask "slack"
+cask "zoom"
+cask "spotify"
+cask "enpass"
+cask "protonvpn"
+cask "rectangle"
+cask "keepingyouawake"
+cask "logi-options+"

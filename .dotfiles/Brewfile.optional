@@ -1,0 +1,24 @@
+# Offered one by one during install.sh; answer y to install. Same syntax as
+# Brewfile: one `brew` or `cask` entry per line.
+
+cask "signal"
+
+# Occasional tools: kept here until it's clear they're still needed
+brew "mysql"
+brew "redis"
+brew "maven"
+brew "fastlane"
+brew "gnuplot"
+brew "ispell"
+brew "watson"
+brew "cliclick"
+brew "cpdf"
+brew "doggo"
+brew "gogcli"
+cask "android-commandlinetools"
+cask "insomnia"
+cask "warp"
+cask "tunnelblick"
+cask "lagrange"
+cask "grishka/grishka/neardrop"
+cask "youtube-downloader"
