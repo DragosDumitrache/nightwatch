@@ -1,3 +1,7 @@
+[user]
+		name = Dragos Dumitrache
+		email = dragosd2000@gmail.com
+
 # Local/private config goes in the include
 [include]
 		path = ~/.gitconfig.local
