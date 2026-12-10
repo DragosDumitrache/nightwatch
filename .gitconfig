@@ -2,9 +2,6 @@
 [include]
 		path = ~/.gitconfig.local
 
-[includeIf "gitdir:~/workspace/remofirst/"]
-	path = ~/.gitconfig.remofirst
-
 [core]
 		excludesfile = ~/.gitignore
 		editor = emacsclient -t -a \"\"
